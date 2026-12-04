@@ -94,47 +94,129 @@
         <div class="winner-banner" id="gnomonBanner"></div>
     </div>
 </div>
-<script id="w-mod12-sieve" type="text/plain">
-const MOD12_6 = 2985984;
-const l3Mask = new Uint8Array(MOD12_6 >> 3);
-for (let r = 0; r < MOD12_6; r++) {
-    if ((r & 1) !== 0 && (r % 3) !== 0) l3Mask[r >> 3] |= (1 << (r & 7));
-}
+<script id="w-gnomon" type="text/plain">
 self.onmessage = function(e) {
-    const N = e.data.limit, t0 = performance.now();
-    let b = 1; while (b * b < N) b <<= 1;
-    let low = b >> 1, high = b;
-    while (low < high) { let mid = (low + high) >>> 1; if (mid * mid < N) low = mid + 1; else high = mid; }
-    const rootBound = low, sieve = new Uint8Array((N >> 1) + 1);
-    let count = (N >= 2 ? 1 : 0) + (N >= 3 ? 1 : 0), rem = 5;
-    for (let i = 5; i <= rootBound; i += 2) {
-        if ((l3Mask[rem >> 3] & (1 << (rem & 7))) !== 0 && sieve[i >> 1] === 0) {
-            for (let j = i * i; j <= N; j += (i << 1)) sieve[j >> 1] = 1;
+    const steps = e.data.steps;
+    let N = 40n * (3n ** 643n);
+    const bitLen = N.toString(2).length;
+    let low = 1n << BigInt((bitLen - 1) >> 1);
+    let high = 1n << BigInt((bitLen + 1) >> 1);
+    while (low < high) {
+        const mid = (low + high) >> 1n;
+        if (mid * mid < N) low = mid + 1n;
+        else high = mid;
+    }
+    let b = low;
+    let F = b * b - N;
+
+    const t0 = performance.now();
+    for (let i = 0; i < steps; i++) {
+        N = N * 9n;
+        const threeF = 3n * F;
+        const twoB = (b << 1n) - 1n;
+        const fourB = (b << 2n) - 2n;
+        if (threeF <= twoB) {
+            b = 3n * b;
+            F = 9n * F;
+        } else if (threeF <= fourB) {
+            const ob = b;
+            b = 3n * ob - 1n;
+            F = 9n * F - 6n * ob + 1n;
+        } else {
+            const ob = b;
+            b = 3n * ob - 2n;
+            F = 9n * F - 12n * ob + 4n;
         }
-        rem += 2; if (rem >= MOD12_6) rem -= MOD12_6;
     }
-    rem = 5;
-    for (let i = 5; i <= N; i += 2) {
-        if ((l3Mask[rem >> 3] & (1 << (rem & 7))) !== 0 && sieve[i >> 1] === 0) count++;
-        rem += 2; if (rem >= MOD12_6) rem -= MOD12_6;
-    }
-    self.postMessage({ time: (performance.now() - t0).toFixed(2), count });
+    const t1 = performance.now();
+    self.postMessage({ time: (t1 - t0).toFixed(2), checkHash: (b % 1000000007n).toString() });
 };
 </script>
 
-<script id="w-classic-sieve" type="text/plain">
-self.onmessage = function(e) {
-    const N = e.data.limit, t0 = performance.now();
-    const rootBound = Math.floor(Math.sqrt(N)), sieve = new Uint8Array(N + 1);
-    let count = 0;
-    for (let i = 2; i <= rootBound; i++) {
-        if (sieve[i] === 0) { for (let j = i * i; j <= N; j += i) sieve[j] = 1; }
+<script id="w-newton" type="text/plain">
+function bigIntCeilSqrt(val) {
+    if (val < 2n) return val;
+    const bitLen = val.toString(2).length;
+    let x0 = 1n << BigInt((bitLen + 1) >> 1);
+    let x1 = (x0 + val / x0) >> 1n;
+    while (x1 < x0) {
+        x0 = x1;
+        x1 = (x0 + val / x0) >> 1n;
     }
-    for (let i = 2; i <= N; i++) if (sieve[i] === 0) count++;
-    self.postMessage({ time: (performance.now() - t0).toFixed(2), count });
+    return (x0 * x0 < val) ? (x0 + 1n) : x0;
+}
+self.onmessage = function(e) {
+    const steps = e.data.steps;
+    let N = 40n * (3n ** 643n);
+    let b = 0n;
+    const t0 = performance.now();
+    for (let i = 0; i < steps; i++) {
+        N = N * 9n;
+        b = bigIntCeilSqrt(N);
+    }
+    const t1 = performance.now();
+    self.postMessage({ time: (t1 - t0).toFixed(2), checkHash: (b % 1000000007n).toString() });
 };
 </script>
-.style.display = 'block';
+
+<script>
+function switchTab(tabId, btn) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    btn.classList.add('active');
+}
+
+function createWorkerFromId(id) {
+    const code = document.getElementById(id).textContent;
+    return new Worker(URL.createObjectURL(new Blob([code], { type: 'application/javascript' })));
+}
+
+async function startSieveRace() {
+    const limit = parseInt(document.getElementById('limitSelect').value);
+    const btn = document.getElementById('btnSieve'), banner = document.getElementById('sieveBanner');
+    btn.disabled = true; banner.style.display = 'none';
+    document.getElementById('sieveStatus1').innerText = 'L3 Maskesi taranıyor...';
+    document.getElementById('sieveStatus2').innerText = 'Standart döngü taranıyor...';
+    const w1 = createWorkerFromId('w-mod12-sieve'), w2 = createWorkerFromId('w-classic-sieve');
+    const p1 = new Promise(r => w1.onmessage = e => { w1.terminate(); r(e.data); });
+    const p2 = new Promise(r => w2.onmessage = e => { w2.terminate(); r(e.data); });
+    w1.postMessage({ limit }); w2.postMessage({ limit });
+    const [r1, r2] = await Promise.all([p1, p2]);
+    document.getElementById('sieveStatus1').innerText = 'Tamamlandı ✅';
+    document.getElementById('sieveTime1').innerText = r1.time + ' ms';
+    document.getElementById('sieveCount1').innerText = r1.count.toLocaleString('tr-TR');
+    document.getElementById('sieveStatus2').innerText = 'Tamamlandı ✅';
+    document.getElementById('sieveTime2').innerText = r2.time + ' ms';
+    document.getElementById('sieveCount2').innerText = r2.count.toLocaleString('tr-TR');
+    if (r1.count === r2.count) {
+        const ratio = (parseFloat(r2.time) / parseFloat(r1.time)).toFixed(2);
+        banner.style.display = 'block';
+        banner.innerHTML = '🎯 Tam Eşleşme (' + r1.count.toLocaleString('tr-TR') + ' asal) | 373 KB L3-Mask Motoru <strong>' + ratio + 'x</strong> daha hızlı!';
+    }
+    btn.disabled = false;
+}
+
+async function startGnomonRace() {
+    const steps = parseInt(document.getElementById('gnomonSteps').value);
+    const btn = document.getElementById('btnGnomon'), banner = document.getElementById('gnomonBanner');
+    btn.disabled = true; banner.style.display = 'none';
+    document.getElementById('gnomonStatus1').innerText = 'Bölmesiz Gnomon ölçekleniyor...';
+    document.getElementById('gnomonStatus2').innerText = 'Newton-Raphson bölme yapıyor...';
+    const w1 = createWorkerFromId('w-gnomon'), w2 = createWorkerFromId('w-newton');
+    const p1 = new Promise(r => w1.onmessage = e => { w1.terminate(); r(e.data); });
+    const p2 = new Promise(r => w2.onmessage = e => { w2.terminate(); r(e.data); });
+    w1.postMessage({ steps }); w2.postMessage({ steps });
+    const [r1, r2] = await Promise.all([p1, p2]);
+    document.getElementById('gnomonStatus1').innerText = 'Tamamlandı ✅';
+    document.getElementById('gnomonTime1').innerText = r1.time + ' ms';
+    document.getElementById('gnomonCheck1').innerText = r1.checkHash;
+    document.getElementById('gnomonStatus2').innerText = 'Tamamlandı ✅';
+    document.getElementById('gnomonTime2').innerText = r2.time + ' ms';
+    document.getElementById('gnomonCheck2').innerText = r2.checkHash;
+    if (r1.checkHash === r2.checkHash) {
+        const ratio = (parseFloat(r2.time) / parseFloat(r1.time)).toFixed(1);
+        banner.style.display = 'block';
         banner.innerHTML = '⚡ 1024-Bit → 4096-Bit Doğrulama Başarılı! Bölmesiz Gnomon Haritası <strong>' + ratio + 'x</strong> kat daha hızlı tamamladı!';
     }
     btn.disabled = false;
@@ -142,3 +224,4 @@ self.onmessage = function(e) {
 </script>
 </body>
 </html>
+
