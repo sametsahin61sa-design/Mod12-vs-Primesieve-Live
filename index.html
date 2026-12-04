@@ -94,15 +94,7 @@
         <div class="winner-banner" id="gnomonBanner"></div>
     </div>
 </div>
-<script>
-function switchTab(tabId, btn) {
-    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-    document.getElementById(tabId).classList.add('active');
-    btn.classList.add('active');
-}
-
-const mod12SieveWorkerCode = `
+<script id="w-mod12-sieve" type="text/plain">
 const MOD12_6 = 2985984;
 const l3Mask = new Uint8Array(MOD12_6 >> 3);
 for (let r = 0; r < MOD12_6; r++) {
@@ -127,9 +119,10 @@ self.onmessage = function(e) {
         rem += 2; if (rem >= MOD12_6) rem -= MOD12_6;
     }
     self.postMessage({ time: (performance.now() - t0).toFixed(2), count });
-};`;
+};
+</script>
 
-const classicSieveWorkerCode = `
+<script id="w-classic-sieve" type="text/plain">
 self.onmessage = function(e) {
     const N = e.data.limit, t0 = performance.now();
     const rootBound = Math.floor(Math.sqrt(N)), sieve = new Uint8Array(N + 1);
@@ -139,9 +132,10 @@ self.onmessage = function(e) {
     }
     for (let i = 2; i <= N; i++) if (sieve[i] === 0) count++;
     self.postMessage({ time: (performance.now() - t0).toFixed(2), count });
-};`;
+};
+</script>
 
-const gnomonWorkerCode = `
+<script id="w-gnomon" type="text/plain">
 self.onmessage = function(e) {
     const steps = e.data.steps;
     let N = 40n * (3n ** 643n), b = 1n << 512n;
@@ -157,9 +151,10 @@ self.onmessage = function(e) {
         else { const ob = b; b = 3n * ob - 2n; F = 9n * F - 12n * ob + 4n; }
     }
     self.postMessage({ time: (performance.now() - t0).toFixed(2), checkHash: (b % 1000000007n).toString() });
-};`;
+};
+</script>
 
-const newtonWorkerCode = `
+<script id="w-newton" type="text/plain">
 function bigIntCeilSqrt(val) {
     if (val < 2n) return val;
     let x0 = val, x1 = (x0 + 1n) >> 1n;
@@ -172,9 +167,21 @@ self.onmessage = function(e) {
     const t0 = performance.now();
     for (let i = 0; i < steps; i++) { N = N * 9n; b = bigIntCeilSqrt(N); }
     self.postMessage({ time: (performance.now() - t0).toFixed(2), checkHash: (b % 1000000007n).toString() });
-};`;
+};
+</script>
 
-function createWorker(code) { return new Worker(URL.createObjectURL(new Blob([code], { type: 'application/javascript' }))); }
+<script>
+function switchTab(tabId, btn) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    btn.classList.add('active');
+}
+
+function createWorkerFromId(id) {
+    const code = document.getElementById(id).textContent;
+    return new Worker(URL.createObjectURL(new Blob([code], { type: 'application/javascript' })));
+}
 
 async function startSieveRace() {
     const limit = parseInt(document.getElementById('limitSelect').value);
@@ -182,7 +189,7 @@ async function startSieveRace() {
     btn.disabled = true; banner.style.display = 'none';
     document.getElementById('sieveStatus1').innerText = 'L3 Maskesi taranıyor...';
     document.getElementById('sieveStatus2').innerText = 'Standart döngü taranıyor...';
-    const w1 = createWorker(mod12SieveWorkerCode), w2 = createWorker(classicSieveWorkerCode);
+    const w1 = createWorkerFromId('w-mod12-sieve'), w2 = createWorkerFromId('w-classic-sieve');
     const p1 = new Promise(r => w1.onmessage = e => { w1.terminate(); r(e.data); });
     const p2 = new Promise(r => w2.onmessage = e => { w2.terminate(); r(e.data); });
     w1.postMessage({ limit }); w2.postMessage({ limit });
@@ -207,7 +214,7 @@ async function startGnomonRace() {
     btn.disabled = true; banner.style.display = 'none';
     document.getElementById('gnomonStatus1').innerText = 'Bölmesiz Gnomon ölçekleniyor...';
     document.getElementById('gnomonStatus2').innerText = 'Newton-Raphson bölme yapıyor...';
-    const w1 = createWorker(gnomonWorkerCode), w2 = createWorker(newtonWorkerCode);
+    const w1 = createWorkerFromId('w-gnomon'), w2 = createWorkerFromId('w-newton');
     const p1 = new Promise(r => w1.onmessage = e => { w1.terminate(); r(e.data); });
     const p2 = new Promise(r => w2.onmessage = e => { w2.terminate(); r(e.data); });
     w1.postMessage({ steps }); w2.postMessage({ steps });
