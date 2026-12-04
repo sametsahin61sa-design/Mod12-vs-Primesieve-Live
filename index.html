@@ -1,227 +1,177 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mod-12⁶ (373 KB L3) & 1024-Bit Gnomon Yarış Motoru</title>
-    <style>
-        body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0b1120; color: #f8fafc; margin: 0; padding: 1.5rem; }
-        .container { max-width: 1050px; margin: 0 auto; }
-        h1 { text-align: center; color: #38bdf8; margin-bottom: 0.3rem; font-size: 1.8rem; }
-        p.subtitle { text-align: center; color: #94a3b8; margin-bottom: 1.5rem; font-size: 0.95rem; }
-        .tabs { display: flex; justify-content: center; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap; }
-        .tab-btn { background: #1e293b; color: #94a3b8; border: 1px solid #334155; padding: 0.8rem 1.5rem; border-radius: 8px; cursor: pointer; font-weight: 600; }
-        .tab-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
-        .tab-content { display: none; }
-        .tab-content.active { display: block; }
-        .controls { display: flex; gap: 1rem; justify-content: center; margin-bottom: 1.5rem; flex-wrap: wrap; }
-        select, button.run-btn { padding: 0.75rem 1.5rem; font-size: 1rem; border-radius: 8px; border: none; cursor: pointer; }
-        select { background: #1e293b; color: #fff; border: 1px solid #334155; }
-        button.run-btn { background: #22c55e; color: #052e16; font-weight: bold; }
-        button.run-btn:disabled { background: #475569; cursor: not-allowed; }
-        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
-        .card { background: #1e293b; padding: 1.5rem; border-radius: 12px; border: 1px solid #334155; }
-        .card h2 { margin-top: 0; font-size: 1.2rem; }
-        .card.mod12 { border-top: 4px solid #38bdf8; }
-        .card.classic { border-top: 4px solid #f59e0b; }
-        .metric { font-size: 2.2rem; font-weight: bold; margin: 1rem 0; color: #fff; }
-        .status { font-size: 0.9rem; color: #94a3b8; margin-bottom: 0.4rem; }
-        .badge { display: inline-block; background: #0f172a; padding: 0.2rem 0.6rem; border-radius: 4px; font-family: monospace; color: #38bdf8; }
-        .winner-banner { margin-top: 1.5rem; padding: 1.1rem; background: #064e3b; border: 1px solid #10b981; border-radius: 8px; text-align: center; font-size: 1.15rem; display: none; }
-        @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mod-12⁶ & Gnomon Canlı Yarış Motoru</title>
+<style>
+body { font-family: system-ui, sans-serif; background: #0b1120; color: #f8fafc; margin: 0; padding: 1.5rem; }
+.box { max-width: 960px; margin: 0 auto; }
+h1 { text-align: center; color: #38bdf8; margin-bottom: 1.5rem; }
+.tabs { display: flex; justify-content: center; gap: 1rem; margin-bottom: 1.5rem; }
+.tab { background: #1e293b; color: #94a3b8; border: 1px solid #334155; padding: 0.75rem 1.25rem; border-radius: 8px; cursor: pointer; font-weight: bold; }
+.tab.active { background: #0284c7; color: #fff; }
+.panel { display: none; }
+.panel.active { display: block; }
+.bar { display: flex; gap: 1rem; justify-content: center; margin-bottom: 1.5rem; }
+select, button.go { padding: 0.75rem 1.25rem; font-size: 1rem; border-radius: 8px; border: none; cursor: pointer; }
+select { background: #1e293b; color: #fff; border: 1px solid #334155; }
+button.go { background: #22c55e; color: #052e16; font-weight: bold; }
+button.go:disabled { background: #475569; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+.card { background: #1e293b; padding: 1.5rem; border-radius: 12px; border-top: 4px solid #38bdf8; }
+.card.alt { border-top-color: #f59e0b; }
+.ms { font-size: 2.2rem; font-weight: bold; margin: 0.75rem 0; }
+.win { margin-top: 1.5rem; padding: 1rem; background: #064e3b; border: 1px solid #10b981; border-radius: 8px; text-align: center; font-size: 1.15rem; display: none; }
+@media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+</style>
 </head>
 <body>
-<div class="container">
-    <h1>Mod-12⁶ (373 KB L3) & 1024-Bit Gnomon Yarış Motoru</h1>
-    <p class="subtitle">C++20 / BigInt Mimarisinin Web Worker Üzerinde Eşzamanlı Donanım Kıyaslaması</p>
-    <div class="tabs">
-        <button class="tab-btn active" onclick="switchTab('tab1', this)">1. Mod-12⁶ L3-Cache Elek (373 KB)</button>
-        <button class="tab-btn" onclick="switchTab('tab2', this)">2. 1024-Bit Bölmesiz Gnomon Karekök</button>
-    </div>
-    <div id="tab1" class="tab-content active">
-        <div class="controls">
-            <select id="limitSelect">
-                <option value="10000000" selected>10⁷ (10 Milyon)</option>
-                <option value="50000000">5 × 10⁷ (50 Milyon)</option>
-                <option value="100000000">10⁸ (100 Milyon)</option>
-            </select>
-            <button class="run-btn" id="btnSieve" onclick="startSieveRace()">Elek Yarışını Başlat</button>
-        </div>
-        <div class="grid">
-            <div class="card mod12">
-                <h2>🚀 Mod-12⁶ L3-Cache Bit-Mask Motoru</h2>
-                <div class="status" id="sieveStatus1">Hazır (373 KB Mask Yüklendi)</div>
-                <div class="metric" id="sieveTime1">0.00 ms</div>
-                <div class="status">Önbellek: <span class="badge">373.248 Byte (L3-Fit)</span></div>
-                <div class="status">Bulunan Asal: <strong id="sieveCount1">-</strong></div>
-            </div>
-            <div class="card classic">
-                <h2>⚙️ Standart Bit-Sieve (Referans)</h2>
-                <div class="status" id="sieveStatus2">Hazır bekliyor...</div>
-                <div class="metric" id="sieveTime2">0.00 ms</div>
-                <div class="status">Yöntem: <span class="badge">Klasik Eratosthenes</span></div>
-                <div class="status">Bulunan Asal: <strong id="sieveCount2">-</strong></div>
-            </div>
-        </div>
-        <div class="winner-banner" id="sieveBanner"></div>
-    </div>
-    <div id="tab2" class="tab-content">
-        <div class="controls">
-            <select id="gnomonSteps">
-                <option value="5000">5.000 Adım (1024-Bit Ölçekleme)</option>
-                <option value="15000" selected>15.000 Adım (1024 → 4096-Bit)</option>
-                <option value="30000">30.000 Adım (Ağır Stres Testi)</option>
-            </select>
-            <button class="run-btn" id="btnGnomon" onclick="startGnomonRace()">1024-Bit Kök Yarışını Başlat</button>
-        </div>
-        <div class="grid">
-            <div class="card mod12">
-                <h2>⚡ Bölmesiz 3-Bölgeli Gnomon Haritası</h2>
-                <div class="status" id="gnomonStatus1">Hazır (Zero-Division: 3b, 3b-1, 3b-2)</div>
-                <div class="metric" id="gnomonTime1">0.00 ms</div>
-                <div class="status">Bölme Sayısı: <span class="badge">0 (Sıfır Bölme)</span></div>
-                <div class="status">Kök Sağlaması: <strong id="gnomonCheck1">-</strong></div>
-            </div>
-            <div class="card classic">
-                <h2>🐢 Klasik BigInt Newton-Raphson</h2>
-                <div class="status" id="gnomonStatus2">Hazır bekliyor...</div>
-                <div class="metric" id="gnomonTime2">0.00 ms</div>
-                <div class="status">Yöntem: <span class="badge">İteratif Bölme (N / x)</span></div>
-                <div class="status">Kök Sağlaması: <strong id="gnomonCheck2">-</strong></div>
-            </div>
-        </div>
-        <div class="winner-banner" id="gnomonBanner"></div>
-    </div>
+<div class="box">
+<h1>Mod-12⁶ (373 KB L3) & 1024-Bit Gnomon Yarışı</h1>
+<div class="tabs">
+<button class="tab active" onclick="openTab('t1', this)">1. Mod-12⁶ Elek Yarışı</button>
+<button class="tab" onclick="openTab('t2', this)">2. 1024-Bit Gnomon Karekök Yarışı</button>
 </div>
-<script id="w-gnomon" type="text/plain">
-self.onmessage = function(e) {
-    const steps = e.data.steps;
-    let N = 40n * (3n ** 643n);
-    const bitLen = N.toString(2).length;
-    let low = 1n << BigInt((bitLen - 1) >> 1);
-    let high = 1n << BigInt((bitLen + 1) >> 1);
-    while (low < high) {
-        const mid = (low + high) >> 1n;
-        if (mid * mid < N) low = mid + 1n;
-        else high = mid;
-    }
-    let b = low;
-    let F = b * b - N;
 
-    const t0 = performance.now();
-    for (let i = 0; i < steps; i++) {
-        N = N * 9n;
-        const threeF = 3n * F;
-        const twoB = (b << 1n) - 1n;
-        const fourB = (b << 2n) - 2n;
-        if (threeF <= twoB) {
-            b = 3n * b;
-            F = 9n * F;
-        } else if (threeF <= fourB) {
-            const ob = b;
-            b = 3n * ob - 1n;
-            F = 9n * F - 6n * ob + 1n;
-        } else {
-            const ob = b;
-            b = 3n * ob - 2n;
-            F = 9n * F - 12n * ob + 4n;
-        }
-    }
-    const t1 = performance.now();
-    self.postMessage({ time: (t1 - t0).toFixed(2), checkHash: (b % 1000000007n).toString() });
-};
-</script>
+<div id="t1" class="panel active">
+<div class="bar">
+<select id="sLimit"><option value="10000000" selected>10⁷ (10 Milyon)</option><option value="50000000">5 × 10⁷ (50 Milyon)</option></select>
+<button class="go" id="b1" onclick="runSieve()">Elek Yarışını Başlat</button>
+</div>
+<div class="grid">
+<div class="card"><h3>🚀 Mod-12⁶ L3-Cache Mask</h3><div id="st1">Hazır</div><div class="ms" id="tm1">0.00 ms</div><div>Asal: <strong id="ct1">-</strong></div></div>
+<div class="card alt"><h3>⚙️ Klasik Bit-Sieve</h3><div id="st2">Hazır</div><div class="ms" id="tm2">0.00 ms</div><div>Asal: <strong id="ct2">-</strong></div></div>
+</div>
+<div class="win" id="w1"></div>
+</div>
 
-<script id="w-newton" type="text/plain">
-function bigIntCeilSqrt(val) {
-    if (val < 2n) return val;
-    const bitLen = val.toString(2).length;
-    let x0 = 1n << BigInt((bitLen + 1) >> 1);
-    let x1 = (x0 + val / x0) >> 1n;
-    while (x1 < x0) {
-        x0 = x1;
-        x1 = (x0 + val / x0) >> 1n;
-    }
-    return (x0 * x0 < val) ? (x0 + 1n) : x0;
-}
-self.onmessage = function(e) {
-    const steps = e.data.steps;
-    let N = 40n * (3n ** 643n);
-    let b = 0n;
-    const t0 = performance.now();
-    for (let i = 0; i < steps; i++) {
-        N = N * 9n;
-        b = bigIntCeilSqrt(N);
-    }
-    const t1 = performance.now();
-    self.postMessage({ time: (t1 - t0).toFixed(2), checkHash: (b % 1000000007n).toString() });
-};
-</script>
+<div id="t2" class="panel">
+<div class="bar">
+<select id="gSteps"><option value="5000" selected>5.000 Adım (1024-Bit)</option><option value="10000">10.000 Adım (Ağır Test)</option></select>
+<button class="go" id="b2" onclick="runGnomon()">1024-Bit Kök Yarışını Başlat</button>
+</div>
+<div class="grid">
+<div class="card"><h3>⚡ Bölmesiz Gnomon (3b, 3b-1, 3b-2)</h3><div id="gst1">Hazır</div><div class="ms" id="gtm1">0.00 ms</div><div>Sağlama: <strong id="gck1">-</strong></div></div>
+<div class="card alt"><h3>🐢 Klasik BigInt Newton-Raphson</h3><div id="gst2">Hazır</div><div class="ms" id="gtm2">0.00 ms</div><div>Sağlama: <strong id="gck2">-</strong></div></div>
+</div>
+<div class="win" id="w2"></div>
+</div>
+</div>
 
 <script>
-function switchTab(tabId, btn) {
-    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-    document.getElementById(tabId).classList.add('active');
-    btn.classList.add('active');
+function openTab(id, el) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    el.classList.add('active');
 }
 
-function createWorkerFromId(id) {
-    const code = document.getElementById(id).textContent;
-    return new Worker(URL.createObjectURL(new Blob([code], { type: 'application/javascript' })));
+function makeWorker(fn) {
+    return new Worker(URL.createObjectURL(new Blob(['(' + fn.toString() + ')()'], { type: 'application/javascript' })));
 }
 
-async function startSieveRace() {
-    const limit = parseInt(document.getElementById('limitSelect').value);
-    const btn = document.getElementById('btnSieve'), banner = document.getElementById('sieveBanner');
-    btn.disabled = true; banner.style.display = 'none';
-    document.getElementById('sieveStatus1').innerText = 'L3 Maskesi taranıyor...';
-    document.getElementById('sieveStatus2').innerText = 'Standart döngü taranıyor...';
-    const w1 = createWorkerFromId('w-mod12-sieve'), w2 = createWorkerFromId('w-classic-sieve');
-    const p1 = new Promise(r => w1.onmessage = e => { w1.terminate(); r(e.data); });
-    const p2 = new Promise(r => w2.onmessage = e => { w2.terminate(); r(e.data); });
-    w1.postMessage({ limit }); w2.postMessage({ limit });
+function workerMod12() {
+    const M = 2985984, mask = new Uint8Array(M >> 3);
+    for (let r = 0; r < M; r++) if ((r & 1) && (r % 3)) mask[r >> 3] |= (1 << (r & 7));
+    self.onmessage = e => {
+        const N = e.data, t0 = performance.now();
+        let b = 1; while (b * b < N) b <<= 1;
+        let lo = b >> 1, hi = b;
+        while (lo < hi) { const m = (lo + hi) >>> 1; if (m * m < N) lo = m + 1; else hi = m; }
+        const sieve = new Uint8Array((N >> 1) + 1);
+        let c = (N >= 2 ? 1 : 0) + (N >= 3 ? 1 : 0), rem = 5;
+        for (let i = 5; i <= lo; i += 2) {
+            if ((mask[rem >> 3] & (1 << (rem & 7))) && !sieve[i >> 1]) {
+                for (let j = i * i; j <= N; j += (i << 1)) sieve[j >> 1] = 1;
+            }
+            rem += 2; if (rem >= M) rem -= M;
+        }
+        rem = 5;
+        for (let i = 5; i <= N; i += 2) {
+            if ((mask[rem >> 3] & (1 << (rem & 7))) && !sieve[i >> 1]) c++;
+            rem += 2; if (rem >= M) rem -= M;
+        }
+        self.postMessage({ t: (performance.now() - t0).toFixed(2), v: c });
+    };
+}
+
+function workerClassic() {
+    self.onmessage = e => {
+        const N = e.data, t0 = performance.now();
+        const b = Math.floor(Math.sqrt(N)), sieve = new Uint8Array(N + 1);
+        let c = 0;
+        for (let i = 2; i <= b; i++) if (!sieve[i]) for (let j = i * i; j <= N; j += i) sieve[j] = 1;
+        for (let i = 2; i <= N; i++) if (!sieve[i]) c++;
+        self.postMessage({ t: (performance.now() - t0).toFixed(2), v: c });
+    };
+}
+
+function workerGnomon() {
+    self.onmessage = e => {
+        const steps = e.data;
+        let N = 40n * (3n ** 643n);
+        const bits = N.toString(2).length;
+        let lo = 1n << BigInt((bits - 1) >> 1), hi = 1n << BigInt((bits + 1) >> 1);
+        while (lo < hi) { const m = (lo + hi) >> 1n; if (m * m < N) lo = m + 1n; else hi = m; }
+        let b = lo, F = b * b - N;
+        const t0 = performance.now();
+        for (let i = 0; i < steps; i++) {
+            N = N * 9n;
+            const tf = 3n * F, b2 = (b << 1n) - 1n, b4 = (b << 2n) - 2n;
+            if (tf <= b2) { b = 3n * b; F = 9n * F; }
+            else if (tf <= b4) { const ob = b; b = 3n * ob - 1n; F = 9n * F - 6n * ob + 1n; }
+            else { const ob = b; b = 3n * ob - 2n; F = 9n * F - 12n * ob + 4n; }
+        }
+        self.postMessage({ t: (performance.now() - t0).toFixed(2), v: (b % 1000000007n).toString() });
+    };
+}
+
+function workerNewton() {
+    self.onmessage = e => {
+        const steps = e.data;
+        let N = 40n * (3n ** 643n), b = 0n;
+        const t0 = performance.now();
+        for (let i = 0; i < steps; i++) {
+            N = N * 9n;
+            const bits = N.toString(2).length;
+            let x0 = 1n << BigInt((bits + 1) >> 1), x1 = (x0 + N / x0) >> 1n;
+            while (x1 < x0) { x0 = x1; x1 = (x0 + N / x0) >> 1n; }
+            b = (x0 * x0 < N) ? (x0 + 1n) : x0;
+        }
+        self.postMessage({ t: (performance.now() - t0).toFixed(2), v: (b % 1000000007n).toString() });
+    };
+}
+
+async function runSieve() {
+    const N = +document.getElementById('sLimit').value, b1 = document.getElementById('b1'), w = document.getElementById('w1');
+    b1.disabled = true; w.style.display = 'none';
+    document.getElementById('st1').innerText = 'Çalışıyor...'; document.getElementById('st2').innerText = 'Çalışıyor...';
+    const k1 = makeWorker(workerMod12), k2 = makeWorker(workerClassic);
+    const p1 = new Promise(r => k1.onmessage = e => { k1.terminate(); r(e.data); });
+    const p2 = new Promise(r => k2.onmessage = e => { k2.terminate(); r(e.data); });
+    k1.postMessage(N); k2.postMessage(N);
     const [r1, r2] = await Promise.all([p1, p2]);
-    document.getElementById('sieveStatus1').innerText = 'Tamamlandı ✅';
-    document.getElementById('sieveTime1').innerText = r1.time + ' ms';
-    document.getElementById('sieveCount1').innerText = r1.count.toLocaleString('tr-TR');
-    document.getElementById('sieveStatus2').innerText = 'Tamamlandı ✅';
-    document.getElementById('sieveTime2').innerText = r2.time + ' ms';
-    document.getElementById('sieveCount2').innerText = r2.count.toLocaleString('tr-TR');
-    if (r1.count === r2.count) {
-        const ratio = (parseFloat(r2.time) / parseFloat(r1.time)).toFixed(2);
-        banner.style.display = 'block';
-        banner.innerHTML = '🎯 Tam Eşleşme (' + r1.count.toLocaleString('tr-TR') + ' asal) | 373 KB L3-Mask Motoru <strong>' + ratio + 'x</strong> daha hızlı!';
-    }
-    btn.disabled = false;
+    document.getElementById('st1').innerText = 'Tamamlandı ✅'; document.getElementById('tm1').innerText = r1.t + ' ms'; document.getElementById('ct1').innerText = r1.v.toLocaleString('tr-TR');
+    document.getElementById('st2').innerText = 'Tamamlandı ✅'; document.getElementById('tm2').innerText = r2.t + ' ms'; document.getElementById('ct2').innerText = r2.v.toLocaleString('tr-TR');
+    if (r1.v === r2.v) { w.style.display = 'block'; w.innerHTML = '🎯 Eşit Sonuç (' + r1.v.toLocaleString('tr-TR') + ') | Mod-12⁶ <strong>' + (r2.t / r1.t).toFixed(2) + 'x</strong> daha hızlı!'; }
+    b1.disabled = false;
 }
 
-async function startGnomonRace() {
-    const steps = parseInt(document.getElementById('gnomonSteps').value);
-    const btn = document.getElementById('btnGnomon'), banner = document.getElementById('gnomonBanner');
-    btn.disabled = true; banner.style.display = 'none';
-    document.getElementById('gnomonStatus1').innerText = 'Bölmesiz Gnomon ölçekleniyor...';
-    document.getElementById('gnomonStatus2').innerText = 'Newton-Raphson bölme yapıyor...';
-    const w1 = createWorkerFromId('w-gnomon'), w2 = createWorkerFromId('w-newton');
-    const p1 = new Promise(r => w1.onmessage = e => { w1.terminate(); r(e.data); });
-    const p2 = new Promise(r => w2.onmessage = e => { w2.terminate(); r(e.data); });
-    w1.postMessage({ steps }); w2.postMessage({ steps });
+async function runGnomon() {
+    const S = +document.getElementById('gSteps').value, b2 = document.getElementById('b2'), w = document.getElementById('w2');
+    b2.disabled = true; w.style.display = 'none';
+    document.getElementById('gst1').innerText = 'Çalışıyor...'; document.getElementById('gst2').innerText = 'Çalışıyor...';
+    const k1 = makeWorker(workerGnomon), k2 = makeWorker(workerNewton);
+    const p1 = new Promise(r => k1.onmessage = e => { k1.terminate(); r(e.data); });
+    const p2 = new Promise(r => k2.onmessage = e => { k2.terminate(); r(e.data); });
+    k1.postMessage(S); k2.postMessage(S);
     const [r1, r2] = await Promise.all([p1, p2]);
-    document.getElementById('gnomonStatus1').innerText = 'Tamamlandı ✅';
-    document.getElementById('gnomonTime1').innerText = r1.time + ' ms';
-    document.getElementById('gnomonCheck1').innerText = r1.checkHash;
-    document.getElementById('gnomonStatus2').innerText = 'Tamamlandı ✅';
-    document.getElementById('gnomonTime2').innerText = r2.time + ' ms';
-    document.getElementById('gnomonCheck2').innerText = r2.checkHash;
-    if (r1.checkHash === r2.checkHash) {
-        const ratio = (parseFloat(r2.time) / parseFloat(r1.time)).toFixed(1);
-        banner.style.display = 'block';
-        banner.innerHTML = '⚡ 1024-Bit → 4096-Bit Doğrulama Başarılı! Bölmesiz Gnomon Haritası <strong>' + ratio + 'x</strong> kat daha hızlı tamamladı!';
-    }
-    btn.disabled = false;
+    document.getElementById('gst1').innerText = 'Tamamlandı ✅'; document.getElementById('gtm1').innerText = r1.t + ' ms'; document.getElementById('gck1').innerText = r1.v;
+    document.getElementById('gst2').innerText = 'Tamamlandı ✅'; document.getElementById('gtm2').innerText = r2.t + ' ms'; document.getElementById('gck2').innerText = r2.v;
+    if (r1.v === r2.v) { w.style.display = 'block'; w.innerHTML = '⚡ 1024-Bit Doğrulandı! Bölmesiz Gnomon <strong>' + (r2.t / r1.t).toFixed(1) + 'x</strong> kat daha hızlı!'; }
+    b2.disabled = false;
 }
 </script>
 </body>
 </html>
-
